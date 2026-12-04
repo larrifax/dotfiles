@@ -21,6 +21,9 @@
       create: true
       path: diff-so-fancy/diff-so-fancy
     ~/.p10k.zsh:
+    ~/.ssh/allowed_signers:
+      create: true
+      path: allowed_signers
     ~/.zshenv:
       force: true
     ~/.zshrc:

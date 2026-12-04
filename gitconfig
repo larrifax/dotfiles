@@ -52,6 +52,8 @@
   cmd = code --wait --diff $LOCAL $REMOTE
 [gpg]
   format = ssh
+[gpg "ssh"]
+  allowedSignersFile = ~/.ssh/allowed_signers
 [merge]
   tool = code
 [mergetool "code"]

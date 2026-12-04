@@ -12,6 +12,11 @@ if [ -n "${ZSH_VERSION-}" ]; then
   #
   #   export GOPATH=$HOME/go
   #
+  # brew lives here so non-interactive shells (scripts, agents, ssh) find its tools too
+  if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+    eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
+  fi
+  #
   # Do not change anything else in this file.
 
   : ${ZDOTDIR:=~}

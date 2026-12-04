@@ -29,6 +29,22 @@
     ~/.zshrc:
       force: true
 
+# Devcontainers skip brew: its installer needs sudo and the Linux formulas build from source
+- shell:
+    - command: |
+        if [ -e /.dockerenv ] || [ -n "$REMOTE_CONTAINERS" ] || [ -n "$CODESPACES" ]; then
+          echo "Skipping brew in container"
+          exit 0
+        fi
+        if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ] && [ ! -x /opt/homebrew/bin/brew ]; then
+          NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || exit 1
+        fi
+        for b in /home/linuxbrew/.linuxbrew/bin/brew /opt/homebrew/bin/brew; do [ -x "$b" ] && brew=$b; done
+        "$brew" bundle --upgrade --file=Brewfile
+      description: Installing brew packages
+      stdout: true
+      stderr: true
+
 # fleet holds shared Claude config and installs itself; cloned (not a submodule) so every install gets latest main
 - shell:
     - command: '{ [ -d ~/.fleet ] && git -C ~/.fleet pull --ff-only -q || git clone -q https://github.com/larrifax/fleet.git ~/.fleet; } && ~/.fleet/install'

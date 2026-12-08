@@ -69,6 +69,11 @@
   name = Kristian Tryggestad
   email = kristian.tryggestad@gmail.com
   signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEzI9P+xHpKe/r/e2rVXEx5M2064iu+fJJp4idihZjC8
+# gh supplies GitHub tokens wherever it's logged in. Where it's missing or logged out it returns
+# nothing and git falls through to the platform helper (GCM on mac, Windows GCM on WSL), so keep
+# this above the platform includes.
+[credential "https://github.com"]
+  helper = "!f() { command -v gh >/dev/null 2>&1 && gh auth git-credential \"$@\"; }; f"
 [includeIf "gitdir/i:C:/"]
     path = ./gitconfig-windows
 [includeIf "gitdir:/home/"]

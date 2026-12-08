@@ -1,0 +1,66 @@
+name: Update submodules to latest releases
+
+on:
+  schedule:
+    - cron: "0 6 1 * *" # monthly, 06:00 UTC on the 1st
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Open a PR per submodule with a newer release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base="${GITHUB_REF_NAME}"
+
+          while read -r key path <&3; do
+            name="${key#submodule.}"; name="${name%.path}"
+            url="$(git config -f .gitmodules "submodule.${name}.url")"
+            repo="$(sed -E 's#^(https://|git@)github\.com[:/]##; s#\.git$##' <<<"$url")"
+
+            tag="$(gh release view -R "$repo" --json tagName -q .tagName 2>/dev/null || true)"
+            if [ -z "$tag" ]; then
+              echo "::notice::${name}: no GitHub release found for ${repo}, skipping"
+              continue
+            fi
+
+            git submodule update --init -- "$path"
+            git -C "$path" fetch --quiet --tags origin
+            current="$(git -C "$path" rev-parse HEAD)"
+            target="$(git -C "$path" rev-parse "${tag}^{commit}")"
+
+            if git -C "$path" merge-base --is-ancestor "$target" "$current"; then
+              echo "${name}: already at or past ${tag}"
+              continue
+            fi
+
+            branch="submodules/${name}-${tag}"
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+              echo "${name}: branch ${branch} already exists, skipping"
+              continue
+            fi
+
+            git checkout --quiet -B "$branch" "origin/${base}"
+            git -C "$path" checkout --quiet "$target"
+            git add "$path"
+            git commit --quiet -m "chore: bump ${name} to ${tag}"
+            git push --quiet origin "$branch"
+
+            gh pr create --base "$base" --head "$branch" \
+              --title "chore: bump ${name} to ${tag}" \
+              --body "Updates submodule \`${path}\` from \`${current:0:7}\` to release [${tag}](https://github.com/${repo}/releases/tag/${tag})."
+
+            git checkout --quiet "$base"
+            git submodule update --quiet -- "$path"
+          done 3< <(git config -f .gitmodules --get-regexp '^submodule\..*\.path$')

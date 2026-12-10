@@ -26,8 +26,8 @@ zstyle ':z4h:bindkey' keyboard  'pc'
 # Don't start tmux if running inside VSCode.
 [[ "$TERM_PROGRAM" == "vscode" ]] && zstyle ':z4h:' start-tmux no
 
-# Start tmux if not already in tmux.
-[[ "$TERM_PROGRAM" != "vscode" ]] && zstyle ':z4h:' start-tmux command tmux -u new -A -D -t z4h
+# Run a hidden tmux per terminal so each tab is an independent shell.
+[[ "$TERM_PROGRAM" != "vscode" ]] && zstyle ':z4h:' start-tmux integrated
 
 # Whether to move prompt to the bottom when zsh starts and on Ctrl+L.
 zstyle ':z4h:' prompt-at-bottom 'no'
